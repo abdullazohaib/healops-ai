@@ -1,0 +1,9 @@
+{
+  "threshold": 0.5,
+  "logs": [
+    {"timestamp": "2026-08-02T10:00:00Z", "service": "payment-service", "level": "ERROR", "message": "Connection timeout to database after 30000ms"},
+    {"timestamp": "2026-08-02T10:00:01Z", "service": "payment-service", "level": "CRITICAL", "message": "OutOfMemoryError: Java heap space"},
+    {"timestamp": "2026-08-02T10:00:02Z", "service": "payment-service", "level": "ERROR", "message": "Pod restarted due to CrashLoopBackOff"},
+    {"timestamp": "2026-08-02T10:00:03Z", "service": "payment-service", "level": "INFO", "message": "Health check passed"}
+  ]
+}

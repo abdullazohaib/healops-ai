@@ -1,0 +1,48 @@
+{
+  "title": "AI Incident Response Assistant",
+  "timezone": "browser",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Request Rate",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "rate(http_requests_total{handler=\"/analyze\"}[1m])" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Request Latency (p95)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, rate(incident_analysis_duration_seconds_bucket[5m]))" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Total Anomalies Detected",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "incidents_anomalies_detected_total" }
+      ]
+    },
+    {
+      "type": "piechart",
+      "title": "Suggested Actions Breakdown",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
+      "targets": [
+        { "expr": "incidents_actions_suggested_total" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Error Rate (5xx)",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "targets": [
+        { "expr": "rate(http_requests_total{status=~\"5..\"}[1m])" }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

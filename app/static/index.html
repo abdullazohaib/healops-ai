@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HealOps AI — Incident Response Console</title>
+<link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">H</span>
+      <div class="brand-text">
+        <strong>HealOps AI</strong>
+        <span>Incident Console</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard">
+        <span class="nav-icon">◆</span> Dashboard
+      </button>
+      <button class="nav-item" data-view="pipeline">
+        <span class="nav-icon">◈</span> Pipeline
+      </button>
+      <button class="nav-item" data-view="history">
+        <span class="nav-icon">▤</span> History
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="env-badge">LOCAL</div>
+      <span class="version">v1.0.0</span>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="view-title">Dashboard</h1>
+        <p id="view-subtitle">Run analyses and review system status</p>
+      </div>
+      <div class="status-pill">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Checking system…</span>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ DASHBOARD VIEW ============ -->
+      <section class="view" id="view-dashboard">
+        <div class="stats-row">
+          <div class="stat-card">
+            <span class="stat-label">Total Analyses</span>
+            <span class="stat-value" id="stat-total">–</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Anomalies Detected</span>
+            <span class="stat-value danger" id="stat-anomalies">–</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Avg. RCA Confidence</span>
+            <span class="stat-value" id="stat-confidence">–</span>
+          </div>
+        </div>
+
+        <div class="columns">
+          <section class="card">
+            <div class="card-header">
+              <h2>Run Analysis</h2>
+              <button class="ghost-btn" id="load-sample-btn">Load sample logs</button>
+            </div>
+            <label class="field-label" for="log-input">Log entries (JSON array)</label>
+            <textarea id="log-input" spellcheck="false" placeholder='[
+  {"timestamp":"2026-08-09T10:00:00Z","service":"payment-service","level":"ERROR","message":"Connection timeout to database after 30000ms"}
+]'></textarea>
+
+            <div class="field-row">
+              <label class="field-label" for="threshold-input">Anomaly threshold</label>
+              <input id="threshold-input" type="number" min="0" max="1" step="0.05" value="0.5" />
+            </div>
+
+            <button class="primary-btn" id="analyze-btn">
+              <span id="analyze-btn-text">Analyze Logs</span>
+            </button>
+
+            <div id="error-box" class="error-box hidden"></div>
+
+            <div id="result-box" class="result-box hidden">
+              <div class="result-header">
+                <span id="result-badge" class="badge"></span>
+                <span id="result-score" class="score"></span>
+              </div>
+              <p><strong>Summary:</strong> <span id="result-summary"></span></p>
+              <p id="result-cause-row"><strong>Root cause:</strong> <span id="result-cause"></span></p>
+              <p id="result-action-row"><strong>Suggested action:</strong> <span id="result-action"></span></p>
+              <p id="result-confidence-row"><strong>Confidence:</strong> <span id="result-confidence"></span></p>
+              <button class="link-btn" id="view-pipeline-btn">View pipeline run →</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2>Recent Incidents</h2>
+              <button class="ghost-btn" id="refresh-mini-btn">Refresh</button>
+            </div>
+            <div id="mini-history-list" class="history-list">
+              <p class="muted">Loading incident history…</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ PIPELINE VIEW ============ -->
+      <section class="view hidden" id="view-pipeline">
+        <div class="card pipeline-card">
+          <div class="card-header">
+            <h2>LangGraph Execution Path</h2>
+            <button class="ghost-btn" id="replay-btn">Replay last run</button>
+          </div>
+          <p class="muted pipeline-intro">
+            This is the actual state graph your backend executes for every request. Run an analysis on the Dashboard to see the real path light up here.
+          </p>
+
+          <div class="pipeline-canvas-wrap">
+            <svg id="pipeline-svg" viewBox="0 0 920 360" xmlns="http://www.w3.org/2000/svg">
+              <!-- Edges -->
+              <path id="edge-start-detect" class="edge" d="M 40 180 L 140 180" />
+              <path id="edge-detect-rca" class="edge" d="M 300 140 C 360 100, 400 100, 460 130" />
+              <path id="edge-rca-action" class="edge" d="M 620 130 C 660 130, 660 130, 700 130" />
+              <path id="edge-action-end" class="edge" d="M 860 130 C 890 130, 900 150, 900 180" />
+              <path id="edge-detect-end" class="edge edge-skip" d="M 300 220 C 500 300, 750 300, 900 200" />
+
+              <!-- START node -->
+              <circle cx="30" cy="180" r="10" class="node-dot" />
+              <text x="30" y="205" class="node-caption" text-anchor="middle">START</text>
+
+              <!-- detect_anomaly -->
+              <g class="node" id="node-detect" data-label="detect_anomaly">
+                <rect x="140" y="150" width="160" height="60" rx="8" />
+                <text x="220" y="175" class="node-title" text-anchor="middle">detect_anomaly</text>
+                <text x="220" y="193" class="node-sub" text-anchor="middle">rule-based scoring</text>
+              </g>
+
+              <!-- root_cause_analysis -->
+              <g class="node" id="node-rca" data-label="root_cause_analysis">
+                <rect x="460" y="100" width="160" height="60" rx="8" />
+                <text x="540" y="125" class="node-title" text-anchor="middle">root_cause_analysis</text>
+                <text x="540" y="143" class="node-sub" text-anchor="middle">Ollama LLM call</text>
+              </g>
+
+              <!-- suggest_action -->
+              <g class="node" id="node-action" data-label="suggest_action">
+                <rect x="700" y="100" width="160" height="60" rx="8" />
+                <text x="780" y="125" class="node-title" text-anchor="middle">suggest_action</text>
+                <text x="780" y="143" class="node-sub" text-anchor="middle">runbook match</text>
+              </g>
+
+              <!-- END node -->
+              <circle cx="900" cy="190" r="12" class="node-dot node-end" id="node-end" />
+              <text x="900" y="220" class="node-caption" text-anchor="middle">END</text>
+
+              <!-- Branch labels -->
+              <text x="380" y="95" class="edge-label">anomaly_detected = true</text>
+              <text x="560" y="290" class="edge-label edge-label-skip">anomaly_detected = false</text>
+
+              <!-- Runner dot -->
+              <circle id="runner" r="6" class="runner hidden" />
+            </svg>
+          </div>
+
+          <div class="pipeline-legend">
+            <span><i class="legend-dot idle"></i> Idle</span>
+            <span><i class="legend-dot active"></i> Running</span>
+            <span><i class="legend-dot done"></i> Complete</span>
+            <span><i class="legend-dot skipped"></i> Skipped this run</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HISTORY VIEW ============ -->
+      <section class="view hidden" id="view-history">
+        <div class="card">
+          <div class="card-header">
+            <h2>Incident History</h2>
+            <div class="header-actions">
+              <label class="checkbox-label">
+                <input type="checkbox" id="only-anomalies-toggle" />
+                Anomalies only
+              </label>
+              <button class="ghost-btn" id="refresh-history-btn">Refresh</button>
+            </div>
+          </div>
+          <div id="history-list" class="history-list history-list-full">
+            <p class="muted">Loading incident history…</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span>FastAPI · LangGraph · Ollama · Prometheus · Grafana</span>
+      <a href="/docs" target="_blank">API Docs</a>
+    </footer>
+  </div>
+</div>
+
+<script src="/assets/script.js"></script>
+</body>
+</html>

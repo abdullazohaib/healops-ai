@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+env/
+.venv/
+*.egg-info/
+
+# Database (local incident history — don't commit runtime data)
+app/db/incidents.db
+*.db
+
+# Environment secrets
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Docker
+*.log
+
+# Data files (generated, not source)
+app/data/logs.json
+app/data/logs.csv
